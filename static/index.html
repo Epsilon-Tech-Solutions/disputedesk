@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DisputeDesk — Chargeback Evidence Preparation for Shopify</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Auth View -->
+  <main id="auth-view" class="auth-shell hidden">
+    <section class="auth-hero">
+      <div class="brand-row">
+        <div class="brand-mark">DD</div>
+        <div>
+          <h1>DisputeDesk</h1>
+          <p class="muted">Chargeback Evidence Automation for Shopify Payments</p>
+        </div>
+      </div>
+      <blockquote class="hero-quote">
+        “Build a complete, source-backed dispute response without hunting through five systems.”
+      </blockquote>
+      <ul class="hero-points">
+        <li><strong>Source-linked chronology:</strong> retrieves Shopify orders, line items, fulfillments, and carrier tracking timelines automatically.</li>
+        <li><strong>Deterministic quality checks:</strong> flags missing evidence and contradictions without ever fabricating facts or altering timestamps.</li>
+        <li><strong>Explicit Shopify Admin boundary:</strong> prepares immutable PDF packets and updates supported API fields; merchants always review and submit manually in Shopify Admin.</li>
+      </ul>
+      <div class="boundary-callout">
+        <strong>Pilot Release Boundary:</strong> DisputeDesk is an evidence-preparation workflow tool. It does not guarantee dispute wins, make legal decisions, or auto-submit evidence to card networks.
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="tabs">
+        <button id="tab-login" class="tab-btn active" type="button">Sign In</button>
+        <button id="tab-register" class="tab-btn" type="button">Create Merchant Account</button>
+      </div>
+
+      <form id="login-form" class="stack">
+        <label class="field">
+          <span>Email</span>
+          <input id="login-email" type="email" required placeholder="ops@harborpine.example" />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="login-password" type="password" required placeholder="••••••••••••" />
+        </label>
+        <label id="login-mfa-row" class="field hidden">
+          <span>MFA 6-Digit Code (TOTP)</span>
+          <input id="login-totp" type="text" inputmode="numeric" maxlength="6" placeholder="123456" />
+        </label>
+        <button class="btn primary" type="submit">Sign In to Workspace</button>
+      </form>
+
+      <form id="register-form" class="stack hidden">
+        <label class="field">
+          <span>Workspace / Merchant Name</span>
+          <input id="reg-tenant" type="text" required placeholder="Northstar Apparel Co." />
+        </label>
+        <label class="field">
+          <span>Your Full Name</span>
+          <input id="reg-name" type="text" required placeholder="Alex Morgan" />
+        </label>
+        <label class="field">
+          <span>Work Email</span>
+          <input id="reg-email" type="email" required placeholder="alex@northstar.example" />
+        </label>
+        <label class="field">
+          <span>Password (min 8 chars)</span>
+          <input id="reg-password" type="password" minlength="8" required />
+        </label>
+        <button class="btn primary" type="submit">Create Workspace &amp; Sign In</button>
+      </form>
+
+      <div class="demo-box">
+        <div class="demo-header">
+          <strong>Seeded Multi-Tenant Demo Accounts</strong>
+          <span class="mono-pill">Password: DisputeDesk2026!</span>
+        </div>
+        <p class="muted small">Click any role below to fill credentials and test RBAC &amp; strict tenant isolation:</p>
+        <div class="demo-grid">
+          <div class="demo-tenant">
+            <div class="demo-tenant-title">Tenant 1: Harbor &amp; Pine Goods (NYC / USD)</div>
+            <button type="button" class="demo-btn" data-email="owner@harborpine.example">Owner (Maya)</button>
+            <button type="button" class="demo-btn" data-email="ops@harborpine.example">Ops Lead (Devon)</button>
+            <button type="button" class="demo-btn" data-email="support@harborpine.example">Support Agent (Chloe)</button>
+          </div>
+          <div class="demo-tenant">
+            <div class="demo-tenant-title">Tenant 2: Kestrel Outdoor Gear (London / GBP)</div>
+            <button type="button" class="demo-btn" data-email="owner@kestrelgear.example">Owner (Liam)</button>
+            <button type="button" class="demo-btn" data-email="ops@kestrelgear.example">Ops Lead (Priya)</button>
+            <button type="button" class="demo-btn" data-email="support@kestrelgear.example">Support Agent (Tom)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- App Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-mark small">DD</div>
+        <div>
+          <span class="brand-name">DisputeDesk</span>
+          <span id="top-tenant-name" class="tenant-pill"></span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span id="top-verify-badge" class="badge hidden">Email Unverified</span>
+        <span id="top-user-info" class="user-pill"></span>
+        <button id="btn-logout" class="btn ghost small" type="button">Sign Out</button>
+      </div>
+    </header>
+
+    <div class="layout-body">
+      <nav class="sidebar" aria-label="Primary Navigation">
+        <button class="nav-btn active" data-view="inbox" type="button">
+          <span>Disputes Inbox</span>
+          <span id="nav-open-count" class="nav-count">0</span>
+        </button>
+        <button class="nav-btn" data-view="stores" type="button">Stores &amp; OAuth</button>
+        <button class="nav-btn" data-view="policies" type="button">Policy Snapshots</button>
+        <button class="nav-btn" data-view="simulator" type="button">Webhook &amp; Sync Simulator</button>
+        <button class="nav-btn" data-view="operations" type="button">Reminders &amp; Outbox</button>
+        <button class="nav-btn" data-view="security" type="button">Team, Security &amp; Audit</button>
+
+        <div class="sidebar-footer">
+          <div class="sidebar-note">
+            <strong>Manual Submission Boundary</strong>
+            <p>API updates supported evidence fields only. Final submission is always confirmed by merchant in Shopify Admin.</p>
+          </div>
+        </div>
+      </nav>
+
+      <main class="main-content">
+        <!-- View: Inbox -->
+        <section id="view-inbox" class="view-section">
+          <div class="page-head">
+            <div>
+              <h2>Disputes Inbox</h2>
+              <p class="muted">Deadlines displayed in both store timezone and UTC. Evidence never fabricated.</p>
+            </div>
+            <div class="head-actions">
+              <button id="btn-refresh-inbox" class="btn secondary" type="button">Refresh</button>
+            </div>
+          </div>
+          <div id="kpi-grid" class="kpi-grid"></div>
+          <div class="card">
+            <div class="filter-bar">
+              <input id="filter-search" type="search" placeholder="Search dispute ID, order #, or customer..." />
+              <select id="filter-state">
+                <option value="">All Boundary States</option>
+                <option value="needs_review">Needs Review</option>
+                <option value="prepared">Prepared (Packet Ready)</option>
+                <option value="updated_in_shopify">Updated in Shopify (Awaiting Admin Submit)</option>
+                <option value="submitted_in_shopify_admin">Submitted in Shopify Admin</option>
+              </select>
+              <select id="filter-reason">
+                <option value="">All Reasons</option>
+                <option value="PRODUCT_NOT_RECEIVED">PRODUCT_NOT_RECEIVED</option>
+                <option value="CREDIT_NOT_PROCESSED">CREDIT_NOT_PROCESSED</option>
+                <option value="FRAUDULENT">FRAUDULENT</option>
+                <option value="PRODUCT_UNACCEPTABLE">PRODUCT_UNACCEPTABLE</option>
+                <option value="SUBSCRIPTION_CANCELED">SUBSCRIPTION_CANCELED</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Dispute</th>
+                    <th>Order / Customer</th>
+                    <th>Reason</th>
+                    <th>Amount</th>
+                    <th>Completeness</th>
+                    <th>Due Date (Store TZ &amp; UTC)</th>
+                    <th>Boundary State</th>
+                  </tr>
+                </thead>
+                <tbody id="disputes-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View: Dispute Evidence Workspace -->
+        <section id="view-dispute" class="view-section hidden">
+          <div id="dispute-workspace-root"></div>
+        </section>
+
+        <!-- View: Stores & OAuth -->
+        <section id="view-stores" class="view-section hidden">
+          <div class="page-head">
+            <div>
+              <h2>Connected Shopify Stores &amp; OAuth</h2>
+              <p class="muted">Least-privilege scopes, AES-equivalent AEAD encrypted tokens at rest, and uninstall revocation workflow.</p>
+            </div>
+          </div>
+          <div id="stores-root"></div>
+        </section>
+
+        <!-- View: Policy Snapshots -->
+        <section id="view-policies" class="view-section hidden">
+          <div class="page-head">
+            <div>
+              <h2>Versioned Policy Snapshots</h2>
+              <p class="muted">Captured policy versions with SHA-256 hashes. Customer acceptance is never claimed retroactively if absent.</p>
+            </div>
+          </div>
+          <div id="policies-root"></div>
+        </section>
+
+        <!-- View: Webhook & Sync Simulator -->
+        <section id="view-simulator" class="view-section hidden">
+          <div class="page-head">
+            <div>
+              <h2>Webhook &amp; GraphQL Sync Simulator</h2>
+              <p class="muted">Test raw-body HMAC verification, duplicate event IDs, replay protection, missing order links, out-of-order deliveries, and API fault recovery.</p>
+            </div>
+          </div>
+          <div id="simulator-root"></div>
+        </section>
+
+        <!-- View: Reminders, Outbox & Queues -->
+        <section id="view-operations" class="view-section hidden">
+          <div class="page-head">
+            <div>
+              <h2>Deadline Reminders, Email Outbox &amp; Queues</h2>
+              <p class="muted">Configurable reminder intervals, retention window, simulated email outbox, and dead-letter queue management.</p>
+            </div>
+          </div>
+          <div id="operations-root"></div>
+        </section>
+
+        <!-- View: Team, Security & Audit -->
+        <section id="view-security" class="view-section hidden">
+          <div class="page-head">
+            <div>
+              <h2>Team RBAC, MFA Security, Backups &amp; Audit Trail</h2>
+              <p class="muted">Role-based access control, optional TOTP MFA, encrypted SQLite backups, retention purge, and append-only audit events.</p>
+            </div>
+          </div>
+          <div id="security-root"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal for JSON Manifest / Preview -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-title">Details</h3>
+        <button id="modal-close" class="btn ghost small" type="button">Close</button>
+      </div>
+      <pre id="modal-body" class="code-box"></pre>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# Local runtime data, SQLite databases, encryption keys, and private evidence storage
+data/
+*.db
+*.db-wal
+*.db-shm
+master.key
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+export PYTHONPATH="$ROOT_DIR"
+python3 - <<'PY'
+from app.config import AppConfig
+from db.seed import reset_and_seed_database
+
+cfg = AppConfig.from_env()
+res = reset_and_seed_database(cfg)
+print(f"[DisputeDesk] Database reset and seeded at: {cfg.db_path}")
+for k, v in res.items():
+    print(f"  {k}: {v}")
+PY
